@@ -7,25 +7,20 @@ Model:
     H_N/N  ->  e(s, m_z) = -J s^2 m_z^2 - h s sqrt(1 - m_z^2) - K s^4 m_z^4
 
 Strategy:
-  Instead of using marching squares on a 2D grid (which mishandles the
-  singularity at Lifshitz transitions of the iso-energy curve), we
-  parametrize the iso-energy curve {e(s, m_z) = eps} by m_z, and for
-  each m_z solve the QUARTIC equation
+  We parametrize the iso-energy curve {e(s, m_z) = eps} by m_z, and for each m_z solve the QUARTIC equation
       K m_z^4 s^4 + J m_z^2 s^2 + h sqrt(1-m_z^2) s + eps = 0
-  in closed form (or via np.roots). This yields up to 4 real branches
-  s_j(m_z; eps) for s in (0, 1].
+  in closed form. This yields up to 4 real branches s_j(m_z; eps) for s in (0, 1].
 
   Along each branch, the coarea integrand is:
-      ρ_N(s_j) * sqrt(1 + (ds_j/dm_z)^2) / |∇e|
+      ρ_N(s_j) * sqrt(1 + (ds_j/dm_z)^2) / |\nabla e|
   where ds_j/dm_z comes from implicit differentiation:
-      ds_j/dm_z = - (∂e/∂m_z) / (∂e/∂s)     evaluated on the branch.
+      ds_j/dm_z = - (partial e/partial m_z) / (partial e/partial s)     evaluated on the branch.
 
-  Using sqrt(1 + (ds/dm_z)^2) = |∇e| / |∂e/∂s| simplifies things:
-      integrand = ρ_N(s_j) / |∂e/∂s|
+  Using sqrt(1 + (ds/dm_z)^2) = |\nabla e| / |partial e/partial s| simplifies things:
+  integrand = ρ_N(s_j) / |partial e/partial s|
   integrated over m_z ∈ [-1, 1] along each branch.
 
-  We use scipy.integrate.quad (adaptive Gauss-Kronrod) to get accurate
-  results even near Lifshitz points where branches merge.
+  We use scipy.integrate.quad (adaptive Gauss-Kronrod) to get accurate results even near Lifshitz points where branches merge.
 
 Usage:
     python DoS_coarea_parametric.py --K 0.05
@@ -107,7 +102,8 @@ def de_ds(s, m_z):
 
 
 def s_branches(m_z, eps):
-    """Solve e(s, m_z) = eps for s in (0, 1].
+    """
+    Solve e(s, m_z) = eps for s in (0, 1].
     Returns a list of real roots, sorted.
     The equation is:
         K m_z^4 s^4 + J m_z^2 s^2 + h sqrt(1-m_z^2) s + eps = 0
@@ -151,7 +147,7 @@ def integrand_logspace(m_z, eps, N):
     for s in roots:
         dds = de_ds(s, m_z)
         if abs(dds) < 1e-14:
-            # Singular — this is where branches merge (Lifshitz).
+            # Singular : this is where branches merge (Lifshitz).
             # Skip; the integral handles it via adaptive quadrature elsewhere.
             continue
         # log ρ_N(s) = 2 log N + log s - log 4 + N Stir(s)
@@ -220,7 +216,9 @@ def log_Omega_parametric(eps, N, log_offset=None, epsabs=1e-12, epsrel=1e-8):
 
 
 def s_inf(eps, n_mz=5000):
-    """Thermodynamic limit: sup of Stir(s) on iso-energy curve."""
+    """
+    Thermodynamic limit: sup of Stir(s) on iso-energy curve.
+    """
     best = -np.inf
     mzs = np.linspace(-0.9999, 0.9999, n_mz)
     for mz in mzs:
